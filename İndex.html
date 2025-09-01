@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Armağan'ı seviyor musun</title>
+  <style>
+    :root{
+      --bg:#f7f7fb;
+      --card:#ffffff;
+      --muted:#666;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg,#f0f4ff,#fff);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:32px;
+      color:#111;
+    }
+    .container{
+      background:var(--card);
+      border-radius:16px;
+      padding:28px;
+      box-shadow:0 10px 30px rgba(20,30,80,0.08);
+      width:920px;
+      max-width:95%;
+      text-align:center;
+    }
+    h1{
+      margin:0 0 18px 0;
+      font-size:28px;
+      letter-spacing:0.2px;
+    }
+    p.hint{color:var(--muted); margin:0 0 22px 0}
+    .btn-row{
+      display:flex;
+      gap:18px;
+      justify-content:center;
+      align-items:center;
+      margin-top:18px;
+      flex-wrap:wrap;
+    }
+
+    button{
+      border:0;
+      padding:16px 22px;
+      border-radius:12px;
+      font-size:18px;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(20,30,80,0.08);
+      transform-origin:center center;
+      transition:transform .18s ease, box-shadow .18s ease;
+      user-select:none;
+    }
+    button:active{transform:translateY(1px) scale(0.99)}
+    .red{
+      background: #e24b4b;
+      color:white;
+    }
+    .green{
+      background: #2aa650;
+      color:white;
+      width:140px;
+      height:56px;
+    }
+
+    /* kalp düğmesi - başlangıçta gizli */
+    .heart{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      font-size:34px;
+      width:76px;
+      height:76px;
+      border-radius:50%;
+      background:linear-gradient(180deg,#ff6b8a,#ff2d6f);
+      color:white;
+      box-shadow:0 10px 30px rgba(255,45,111,0.18);
+      border:4px solid rgba(255,255,255,0.6);
+      cursor:pointer;
+      transform:translateY(12px) scale(0);
+      opacity:0;
+      transition:transform .36s cubic-bezier(.2,.9,.25,1), opacity .28s;
+    }
+    .heart.show{
+      transform:translateY(0) scale(1);
+      opacity:1;
+    }
+
+    /* sonuç kutusu (modal gibi) */
+    .result {
+      margin-top:22px;
+      padding:18px 20px;
+      border-radius:12px;
+      background: linear-gradient(180deg,#fff,#f9fff8);
+      border:1px solid rgba(0,0,0,0.04);
+      display:none;
+      animation:pop .32s ease;
+      font-size:20px;
+    }
+    .result.show{display:block}
+
+    @keyframes pop{
+      from{transform:scale(.98);opacity:0}
+      to{transform:scale(1);opacity:1}
+    }
+
+    /* küçük ekranlar için düzenleme */
+    @media (max-width:520px){
+      h1{font-size:20px}
+      button{font-size:16px;padding:12px 16px}
+      .green{width:120px;height:48px}
+      .heart{width:64px;height:64px;font-size:28px}
+    }
+  </style>
+</head>
+<body>
+  <div class="container" role="main" aria-labelledby="main-title">
+    <h1 id="main-title">Armağan'ı seviyor musun</h1>
+    <p class="hint">Kırmızıya tıklayınca hiçbir şey olmaz. Yeşile tıkladıkça o buton büyüyecek. Sonunda kalbe basacaksın.</p>
+
+    <div class="btn-row" aria-hidden="false">
+      <button id="redBtn" class="red" title="Kırmızı — tıklayınca sayfa aynı kalacak">Kırmızı</button>
+
+      <button id="greenBtn" class="green" title="Yeşil — her tıklamada iki kat daha büyük olacak">Yeşil</button>
+
+      <div id="heartWrap" style="display:inline-block; vertical-align:middle;">
+        <button id="heartBtn" class="heart" aria-hidden="true" title="Kalbe tıkla">💖</button>
+      </div>
+    </div>
+
+    <div id="result" class="result" role="status" aria-live="polite">
+      <!-- Sonuç buraya gelecek -->
+    </div>
+  </div>
+
+  <script>
+    (function(){
+      const red = document.getElementById('redBtn');
+      const green = document.getElementById('greenBtn');
+      const heart = document.getElementById('heartBtn');
+      const result = document.getElementById('result');
+
+      // Yeşil buton büyüme kontrolü
+      let scale = 1;
+      let clickCount = 0;
+      const thresholdClicks = 5; // kaç tıklama sonra kalp görünsün
+
+      // Red: sayfa aynı kalsın (hiçbir işlem)
+      red.addEventListener('click', (e)=>{
+        // küçük görsel geri bildirim için hafif titreşim benzeri efekt
+        red.style.transform = 'scale(.98)';
+        setTimeout(()=> red.style.transform = '', 120);
+      });
+
+      // Yeşil: iki kat büyü
+      green.addEventListener('click', (e)=>{
+        clickCount++;
+        // her tıklamada iki kat büyüyen ölçek
+        scale = scale * 2;
+        // Güncelle: transform scale kullanıyoruz (buton kendi içinde büyüsün)
+        green.style.transform = 'scale(' + scale + ')';
+        green.style.transition = 'transform .22s ease';
+        // gölgeyi biraz kuvvetlendir
+        green.style.boxShadow = '0 12px 36px rgba(20,30,80,0.12)';
+
+        // Eğer çok büyükse tıklamayı zorlaştırmak için pointer events kaldırmayız
+        // ama görsel olarak uyarı verelim
+        if (scale >= 32) {
+          // çok büyüdüğünde kenara taşıyabilir; ufak uyarı metni
+          green.title = 'Çok büyüdü! Hala tıklayabilirsin.';
+        }
+
+        // Threshold a gelince kalp görünür olsun
+        if (clickCount >= thresholdClicks) {
+          showHeart();
+        }
+      });
+
+      function showHeart(){
+        // gösterme işlemi
+        heart.classList.add('show');
+        heart.setAttribute('aria-hidden','false');
+        heart.parentElement.style.display = 'inline-block';
+        // küçük vurgulama animasyonu
+        setTimeout(()=> heart.animate([
+          { transform: 'scale(1)', offset:0 },
+          { transform: 'scale(1.08)', offset:0.5 },
+          { transform: 'scale(1)', offset:1 }
+        ], {duration:600, easing:'ease-out'}), 50);
+      }
+
+      // Kalbe tıklanınca: sarılma ve sevgi mesajı göster
+      heart.addEventListener('click', (e)=>{
+        // bir kere göster; ikinci tıklamayı engelle
+        heart.disabled = true;
+        // gösterilecek metin
+        result.innerHTML = '<strong>Sarılma 🤗</strong><div style="margin-top:10px;font-size:18px">Bende seni seviyorum!</div>';
+        result.classList.add('show');
+
+        // opsiyonel: kalp butonunu hafifçe patlatma animasyonu
+        heart.animate([
+          { transform: 'scale(1)' },
+          { transform: 'scale(1.6)' },
+          { transform: 'scale(1)' }
+        ], { duration: 420, easing: 'cubic-bezier(.2,.9,.25,1)' });
+
+        // Görsel olarak yeşil butona küçük parıltı verelim
+        green.animate([
+          { boxShadow: '0 12px 36px rgba(20,30,80,0.12)' },
+          { boxShadow: '0 22px 56px rgba(20,30,80,0.18)' },
+          { boxShadow: '0 12px 36px rgba(20,30,80,0.12)' }
+        ], { duration: 700 });
+      });
+
+      // sayfa yüklendiğinde kalp gizli olsun (CSS zaten gizli, bu ekstra güvenlik)
+      heart.classList.remove('show');
+      heart.parentElement.style.display = 'none';
+    })();
+  </script>
+</body>
+</html>
